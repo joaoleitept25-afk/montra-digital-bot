@@ -31,6 +31,7 @@ const ACCESS_INSTRUCTIONS =
   'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.';
 const HUMAN_HOURS = process.env.HUMAN_HOURS || 'todos os dias, das 9h00 às 00h00 (horário de Brasília)';
 
+// ---------------------------------------------------------------- planos
 const PLANS = {
   mensal: { id: 'mensal', nome: 'Mensal', duracao: '1 mes', preco: 30.0, precoAntigo: 40.0, economia: 10 },
   trimestral: { id: 'trimestral', nome: 'Trimestral', duracao: '3 meses', preco: 80.0, precoAntigo: 120.0, economia: 40 },
@@ -39,7 +40,9 @@ const PLANS = {
 };
 const fmt = (v) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 
-const sessions = new Map();
+// ---------------------------------------------------------------- estado
+// Conversas em memoria (o bot recomeça no menu se a maquina reiniciar).
+const sessions = new Map(); // telefone -> { step, planId, name, issue, device }
 const ORDERS_FILE = path.join(__dirname, 'data', 'orders.json');
 
 function loadOrders() {
@@ -60,6 +63,7 @@ function findOrderByPhone(phone) {
   return loadOrders().filter((o) => o.phone === phone).slice(-1)[0] || null;
 }
 
+// ---------------------------------------------------------------- envio
 async function sendWhatsApp(to, body, buttons) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
     console.log('[MODO TESTE] Sem WHATSAPP_TOKEN — mensagem que seria enviada para', to, ':', body);
@@ -94,6 +98,7 @@ async function sendWhatsApp(to, body, buttons) {
   }
 }
 
+// ---------------------------------------------------------------- textos
 const MENU_TEXT =
   'Ola! Bem-vindo a Montra Digital — Tudo a um Click!\n' +
   'Filmes, series e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n' +
@@ -101,9 +106,41 @@ const MENU_TEXT =
   '1 — Ver planos e assinar\n' +
   '2 — Ja sou cliente / Renovar\n' +
   '3 — Suporte\n' +
-  '4 — Falar com um atendente' + String.fromCharCode(10) + '5 — Duvidas frequentes';
+  '4 — Falar com um atendente\n' +
+  '5 — Duvidas frequentes';
 
-function greetingFor(date = new Date()) {   const hour = Number(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }).format(date));   if (hour >= 5 && hour < 12) return 'Bom dia';   if (hour >= 12 && hour < 18) return 'Boa tarde';   return 'Boa noite'; }  function welcomeText(profileName) {   const name = (profileName || '').trim();   const hello = name ? `${greetingFor()}, ${name}!` : `${greetingFor()}!`;   const newline = String.fromCharCode(10);   const menuBody = MENU_TEXT.split(newline).slice(1).join(newline);   return `${hello} Seja bem-vindo(a) à Montra Digital — Tudo a um Click!` + newline + menuBody; }  const PLANS_TEXT =
+// Boas-vindas criativas: saudacao conforme a hora de Brasilia e nome da
+// pessoa quando a Meta envia o nome do perfil do WhatsApp (contacts[0]).
+// Sem nome, usa uma saudacao generica — nunca inventa um nome.
+function greetingFor(date = new Date()) {
+  const hour = Number(
+    new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }).format(date),
+  );
+  if (hour >= 5 && hour < 12) return { saudacao: 'Bom dia', emoji: '☀️', frase: 'que o seu dia comece com um bom filme!' };
+  if (hour >= 12 && hour < 18) return { saudacao: 'Boa tarde', emoji: '🎬', frase: 'que tal uma maratona para a tarde?' };
+  if (hour >= 18 && hour < 24) return { saudacao: 'Boa noite', emoji: '🌙', frase: 'o sofá, a pipoca e o melhor do cinema e da TV esperam por você!' };
+  return { saudacao: 'Boa noite', emoji: '🌙', frase: 'ainda dá tempo de ver aquele episódio antes de dormir!' };
+}
+
+function welcomeText(profileName) {
+  const g = greetingFor();
+  const nome = (profileName || '').trim();
+  const para = nome ? `, ${nome}` : '';
+  return (
+    `${g.saudacao}${para}! ${g.emoji}\n` +
+    `Bem-vindo(a) à Montra Digital — Tudo a um Click! ${g.frase}\n` +
+    `Aqui você tem filmes, séries e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n` +
+    `Eu sou o atendente virtual da Montra e estou aqui para o primeiro atendimento: tirar dúvidas, dar informações sobre o serviço e ajudar você a assinar ou renovar.\n` +
+    `Como posso ajudar?\n` +
+    `1 — Ver planos e assinar\n` +
+    `2 — Já sou cliente / Renovar\n` +
+    `3 — Suporte\n` +
+    `4 — Falar com um atendente\n` +
+    `5 — Dúvidas frequentes`
+  );
+}
+
+const PLANS_TEXT =
   'Estes sao os nossos planos — todos com filmes e series, TV ao vivo,\n' +
   'acesso em todos os dispositivos e ativacao imediata:\n' +
   'MENSAL — R$ 30,00 (1 mes)\n' +
@@ -113,21 +150,39 @@ function greetingFor(date = new Date()) {   const hour = Number(new Intl.DateTim
   'Dica: no plano Anual, cada mes sai a apenas R$ 22,50.\n' +
   'Qual plano voce quer assinar? Responda: mensal, trimestral, semestral ou anual.';
 
-const FAQ_TEXT = `Dúvidas frequentes — Montra Digital:
-1 — O que é a Montra Digital?
-É um serviço de streaming com filmes, séries e TV ao vivo, em todos os seus dispositivos, com acesso imediato.
-2 — Como funciona a assinatura?
-Escolha um plano, confirme e receba os dados para pagamento por PIX. Após a confirmação, o acesso é ativado.
-3 — Como recebo o acesso?
-O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.
-4 — Posso assistir em quantos dispositivos?
-Sim: TV, telemóvel e computador.
-5 — Como renovo ou peço suporte?
-Escreva MENU e escolha 2 para renovar ou 3 para suporte.`;
+// Primeiro atendimento: respostas diretas as duvidas mais comuns,
+// sem obrigar o cliente a passar pelo menu. O bot so passa para um
+// atendente humano quando o cliente pede ou quando nao sabe responder.
+const FAQ_TEXT =
+  'Duvidas frequentes da Montra Digital:\n' +
+  '— O que e a Montra Digital? Filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato.\n' +
+  '— Quanto custa? Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00.\n' +
+  '— Em que aparelhos funciona? TV, telemovel, tablet e computador.\n' +
+  '— Como pago? Por PIX, apos escolher o plano.\n' +
+  '— Quando recebo o acesso? ' +
+  'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.\n' +
+  '— Como renovo? Escreva 2 no menu ou diga RENOVAR.\n' +
+  '— E se travar? Escreva 3 no menu (Suporte) ou diga ATENDENTE para falar com uma pessoa.\n' +
+  'Atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).\n' +
+  'Quer assinar? Responda 1 para ver os planos.';
 
-function faqAnswer(text) {
-  const lower = (text || '').toLowerCase();
-  if (lower === '5' || lower.includes('duvida') || lower.includes('dúvida') || lower.includes('faq') || lower.includes('perguntas frequentes') || lower.includes('duvidas frequentes')) return FAQ_TEXT;
+function faqAnswer(lower) {
+  if (lower.includes('preco') || lower.includes('preço') || lower.includes('qual o preco') || lower.includes('qual o preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('quanto é') || lower.includes('quanto e'))
+    return 'Os nossos planos sao: Mensal R$ 30,00 | Trimestral R$ 80,00 (economize R$ 40) | Semestral R$ 150,00 (economize R$ 60) | Anual R$ 270,00 (economize R$ 150). Todos com filmes, series e TV ao vivo. Quer assinar? Responda 1 para ver os planos.';
+  if (lower.includes('como funciona') || lower.includes('o que e') || lower.includes('o que é') || lower.includes('o que inclui') || lower.includes('o que tem'))
+    return 'A Montra Digital e streaming com filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato apos a confirmacao do pagamento. Quer ver os planos? Responda 1.';
+  if (lower.includes('dispositivo') || lower.includes('aparelho') || lower.includes('tv') || lower.includes('celular') || lower.includes('telemovel') || lower.includes('computador') || lower.includes('tablet'))
+    return 'Funciona em TV, telemovel, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
+  if (lower.includes('pagamento') || lower.includes('pagar') || lower.includes('pago') || lower.includes('pix') || lower.includes('cobra') || lower.includes('boleto') || lower.includes('cartao') || lower.includes('cartão'))
+    return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor.';
+  if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('ativar') || lower.includes('liber'))
+    return 'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.';
+  if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento'))
+    return 'Para renovar, escreva 2 no menu ou diga RENOVAR. O seu plano atual pode ser renovado pelo mesmo valor ou trocado por um plano mais longo.';
+  if (lower.includes('cancelar') || lower.includes('cancelamento'))
+    return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala consigo no horario de atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).';
+  if (lower.includes('duvida') || lower.includes('dúvida') || lower.includes('pergunta') || lower.includes('informacao') || lower.includes('informação') || lower === '5')
+    return FAQ_TEXT;
   return null;
 }
 
@@ -142,6 +197,10 @@ const PLAN_BUTTONS = [
   { id: 'plano_anual', title: 'Anual R$270' },
 ];
 
+// ---------------------------------------------------------------- Top Gestor
+// Cenario A (integrado): so e usado quando TOPGESTOR_API_BASE_URL e o token
+// estao preenchidos. O caminho exato do endpoint deve ser confirmado na
+// documentacao da API REST do painel (API REST > Tokens de Acesso).
 async function createChargeInTopGestor(order) {
   if (!TOPGESTOR_API_BASE_URL || !TOPGESTOR_API_TOKEN) return { integrated: false, reason: 'API do Top Gestor nao configurada (modo semi-automatico).' };
   try {
@@ -174,6 +233,7 @@ async function notifyOwner(text) {
   await sendWhatsApp(OWNER_WHATSAPP, text);
 }
 
+// ---------------------------------------------------------------- fluxos
 async function startSale(session, to) {
   session.step = 'choose_plan';
   await sendWhatsApp(to, PLANS_TEXT, PLAN_BUTTONS);
@@ -201,7 +261,7 @@ async function finishOrder(session, to, kind) {
   const order = saveOrder({
     id: `MD-${Date.now()}`,
     createdAt: new Date().toISOString(),
-    kind,
+    kind, // 'venda' | 'renovacao'
     phone: to,
     name: session.name || '',
     planId: plan.id,
@@ -210,6 +270,7 @@ async function finishOrder(session, to, kind) {
     status: 'aguardando_pagamento',
   });
   session.step = 'done';
+
   const charge = await createChargeInTopGestor(order);
   if (charge.integrated) {
     await sendWhatsApp(
@@ -217,6 +278,7 @@ async function finishOrder(session, to, kind) {
       `Perfeito! Estamos a gerar a sua cobranca.\nEm instantes voce recebe os dados para pagamento por PIX,\nno valor de ${fmt(plan.preco)}, referentes ao plano ${plan.nome}.\nAssim que o pagamento for confirmado, o seu acesso e ativado\ne voce recebe aqui as instrucoes para comecar a assistir.`,
     );
   } else {
+    // Cenario B — semi-automatico: o dono cria a cobranca no Top Gestor.
     await sendWhatsApp(
       to,
       `Perfeito, ${session.name || ''}! O seu pedido ficou registado:\nPlano: ${plan.nome} — ${fmt(plan.preco)}.\nEm instantes voce recebe os dados para pagamento por PIX.\nAssim que o pagamento for confirmado, o seu acesso e ativado\ne voce recebe aqui as instrucoes para comecar a assistir.`,
@@ -232,6 +294,8 @@ async function finishOrder(session, to, kind) {
 async function handleText(session, to, rawText) {
   const text = (rawText || '').trim();
   const lower = text.toLowerCase();
+
+  // Comandos globais, em qualquer passo.
   if (['menu', 'inicio', 'voltar', 'oi', 'ola', 'olá'].includes(lower) || lower.startsWith('oi ')) {
     session.step = 'menu';
     await sendWhatsApp(to, welcomeText(session.profileName), MENU_BUTTONS);
@@ -246,9 +310,12 @@ async function handleText(session, to, rawText) {
     await notifyOwner(`Cliente ${to} pediu atendimento humano. Assunto: ${session.issue || session.planId || 'geral'}.`);
     return;
   }
-  if (session.step === 'menu' || session.step === 'done') {
-    const faq = faqAnswer(text);
+  // Primeiro atendimento: responder duvidas diretas antes de qualquer fluxo,
+  // mas sem interromper um fluxo ja em curso (venda, renovacao, suporte).
+  if (session.step === 'menu' || session.step === 'done' || !session.step) {
+    const faq = faqAnswer(lower);
     if (faq) {
+      session.step = 'menu';
       await sendWhatsApp(to, faq, MENU_BUTTONS);
       return;
     }
@@ -370,9 +437,11 @@ async function handleButton(session, to, buttonId) {
   return handleText(session, to, buttonId);
 }
 
+// ---------------------------------------------------------------- rotas
 app.get('/', (req, res) => res.send('Montra Digital — chatbot online.'));
 app.get('/health', (req, res) => res.json({ ok: true, service: 'montra-digital-bot' }));
 
+// Verificacao do webhook da Meta (GET).
 app.get('/webhook/whatsapp', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
@@ -381,8 +450,9 @@ app.get('/webhook/whatsapp', (req, res) => {
   return res.sendStatus(403);
 });
 
+// Mensagens da Meta (POST).
 app.post('/webhook/whatsapp', async (req, res) => {
-  res.sendStatus(200);
+  res.sendStatus(200); // Responder rapido a Meta; processar depois.
   try {
     const entry = req.body?.entry?.[0];
     const change = entry?.changes?.[0];
@@ -391,9 +461,10 @@ app.post('/webhook/whatsapp', async (req, res) => {
     if (!message) return;
     const from = message.from;
     const session = sessions.get(from) || { step: 'menu' };
-    sessions.set(from, session);
-    const profileName = value?.contacts?.[0]?.profile?.name || '';
+    // Nome do perfil do WhatsApp, quando a Meta o envia (contacts[0]).
+    const profileName = value?.contacts?.[0]?.profile?.name || session.profileName || '';
     if (profileName) session.profileName = profileName;
+    sessions.set(from, session);
     if (message.type === 'text') await handleText(session, from, message.text?.body || '');
     else if (message.type === 'interactive') {
       const reply = message.interactive?.button_reply || message.interactive?.list_reply;
@@ -407,6 +478,9 @@ app.post('/webhook/whatsapp', async (req, res) => {
   }
 });
 
+// Webhook do Top Gestor (POST). Eventos de pagamento confirmado.
+// O formato exato do evento deve ser confirmado na documentacao da API REST
+// do painel; este handler aceita os campos mais comuns sem quebrar.
 app.post('/webhook/topgestor', async (req, res) => {
   res.sendStatus(200);
   try {
