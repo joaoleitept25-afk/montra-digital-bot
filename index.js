@@ -101,9 +101,9 @@ const MENU_TEXT =
   '1 — Ver planos e assinar\n' +
   '2 — Ja sou cliente / Renovar\n' +
   '3 — Suporte\n' +
-  '4 — Falar com um atendente';
+  '4 — Falar com um atendente' + String.fromCharCode(10) + '5 — Duvidas frequentes';
 
-const PLANS_TEXT =
+function greetingFor(date = new Date()) {   const hour = Number(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }).format(date));   if (hour >= 5 && hour < 12) return 'Bom dia';   if (hour >= 12 && hour < 18) return 'Boa tarde';   return 'Boa noite'; }  function welcomeText(profileName) {   const name = (profileName || '').trim();   const hello = name ? `${greetingFor()}, ${name}!` : `${greetingFor()}!`;   const newline = String.fromCharCode(10);   const menuBody = MENU_TEXT.split(newline).slice(1).join(newline);   return `${hello} Seja bem-vindo(a) à Montra Digital — Tudo a um Click!` + newline + menuBody; }  const PLANS_TEXT =
   'Estes sao os nossos planos — todos com filmes e series, TV ao vivo,\n' +
   'acesso em todos os dispositivos e ativacao imediata:\n' +
   'MENSAL — R$ 30,00 (1 mes)\n' +
@@ -112,6 +112,24 @@ const PLANS_TEXT =
   'ANUAL — R$ 270,00 (12 meses) — economize R$ 150\n' +
   'Dica: no plano Anual, cada mes sai a apenas R$ 22,50.\n' +
   'Qual plano voce quer assinar? Responda: mensal, trimestral, semestral ou anual.';
+
+const FAQ_TEXT = `Dúvidas frequentes — Montra Digital:
+1 — O que é a Montra Digital?
+É um serviço de streaming com filmes, séries e TV ao vivo, em todos os seus dispositivos, com acesso imediato.
+2 — Como funciona a assinatura?
+Escolha um plano, confirme e receba os dados para pagamento por PIX. Após a confirmação, o acesso é ativado.
+3 — Como recebo o acesso?
+O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.
+4 — Posso assistir em quantos dispositivos?
+Sim: TV, telemóvel e computador.
+5 — Como renovo ou peço suporte?
+Escreva MENU e escolha 2 para renovar ou 3 para suporte.`;
+
+function faqAnswer(text) {
+  const lower = (text || '').toLowerCase();
+  if (lower === '5' || lower.includes('duvida') || lower.includes('dúvida') || lower.includes('faq') || lower.includes('perguntas frequentes') || lower.includes('duvidas frequentes')) return FAQ_TEXT;
+  return null;
+}
 
 const MENU_BUTTONS = [
   { id: 'menu_planos', title: 'Ver planos' },
@@ -216,7 +234,7 @@ async function handleText(session, to, rawText) {
   const lower = text.toLowerCase();
   if (['menu', 'inicio', 'voltar', 'oi', 'ola', 'olá'].includes(lower) || lower.startsWith('oi ')) {
     session.step = 'menu';
-    await sendWhatsApp(to, MENU_TEXT, MENU_BUTTONS);
+    await sendWhatsApp(to, welcomeText(session.profileName), MENU_BUTTONS);
     return;
   }
   if (lower.includes('atendente') || lower === '4' || lower.includes('falar com')) {
@@ -228,6 +246,14 @@ async function handleText(session, to, rawText) {
     await notifyOwner(`Cliente ${to} pediu atendimento humano. Assunto: ${session.issue || session.planId || 'geral'}.`);
     return;
   }
+  if (session.step === 'menu' || session.step === 'done') {
+    const faq = faqAnswer(text);
+    if (faq) {
+      await sendWhatsApp(to, faq, MENU_BUTTONS);
+      return;
+    }
+  }
+
   switch (session.step) {
     case 'choose_plan': {
       const planId = Object.keys(PLANS).find((k) => lower.includes(k));
@@ -317,7 +343,7 @@ async function handleText(session, to, rawText) {
         return;
       }
       session.step = 'menu';
-      await sendWhatsApp(to, MENU_TEXT, MENU_BUTTONS);
+      await sendWhatsApp(to, welcomeText(session.profileName), MENU_BUTTONS);
     }
   }
 }
@@ -366,13 +392,15 @@ app.post('/webhook/whatsapp', async (req, res) => {
     const from = message.from;
     const session = sessions.get(from) || { step: 'menu' };
     sessions.set(from, session);
+    const profileName = value?.contacts?.[0]?.profile?.name || '';
+    if (profileName) session.profileName = profileName;
     if (message.type === 'text') await handleText(session, from, message.text?.body || '');
     else if (message.type === 'interactive') {
       const reply = message.interactive?.button_reply || message.interactive?.list_reply;
       if (reply?.id) await handleButton(session, from, reply.id);
       else await handleText(session, from, message.interactive?.button_reply?.title || '');
     } else {
-      await sendWhatsApp(from, MENU_TEXT, MENU_BUTTONS);
+      await sendWhatsApp(from, welcomeText(session.profileName), MENU_BUTTONS);
     }
   } catch (err) {
     console.error('[webhook/whatsapp] Erro:', err);
