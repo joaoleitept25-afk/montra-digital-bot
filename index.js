@@ -28,8 +28,8 @@ const TOPGESTOR_WEBHOOK_SECRET = process.env.TOPGESTOR_WEBHOOK_SECRET || '';
 const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '';
 const ACCESS_INSTRUCTIONS =
   process.env.ACCESS_INSTRUCTIONS ||
-  '[INSTRUCOES DE ACESSO — preencher no .env: como o cliente recebe o login/senha, link ou aplicacao depois de pagar.]';
-const HUMAN_HOURS = process.env.HUMAN_HOURS || '[HORARIO DE ATENDIMENTO HUMANO — preencher no .env]';
+  'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.'; — fique atento às mensagens aqui no WhatsApp.';
+const HUMAN_HOURS = process.env.HUMAN_HOURS || 'todos os dias, das 9h00 às 00h00 (horário de Brasília)';
 
 const PLANS = {
   mensal: { id: 'mensal', nome: 'Mensal', duracao: '1 mes', preco: 30.0, precoAntigo: 40.0, economia: 10 },
