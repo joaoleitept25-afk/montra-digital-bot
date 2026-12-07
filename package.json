@@ -1,0 +1,1 @@
+{"dependencies":{"dotenv":"^16.4.5","express":"^4.19.2"},"description":"Chatbot de WhatsApp 24/7 da Montra Digital - Tudo a um Click. Fluxos de venda, renovacao e suporte, ligado a Meta WhatsApp Cloud API e ao Top Gestor.","engines":{"node":">=20"},"main":"index.js","name":"montra-digital-bot","scripts":{"start":"node index.js"},"version":"1.0.0"}
