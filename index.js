@@ -28,7 +28,7 @@ const TOPGESTOR_WEBHOOK_SECRET = process.env.TOPGESTOR_WEBHOOK_SECRET || '';
 const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '';
 const ACCESS_INSTRUCTIONS =
   process.env.ACCESS_INSTRUCTIONS ||
-  'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.'; — fique atento às mensagens aqui no WhatsApp.';
+  'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.';
 const HUMAN_HOURS = process.env.HUMAN_HOURS || 'todos os dias, das 9h00 às 00h00 (horário de Brasília)';
 
 const PLANS = {
