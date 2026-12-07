@@ -1,0 +1,16 @@
+# Render Blueprint — Montra Digital bot (plano gratuito)
+# O Render deteta este ficheiro sozinho quando ligas o repositório.
+services:
+  - type: web
+    name: montra-digital-bot
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      # O Render define PORT sozinho. As outras variáveis (WHATSAPP_TOKEN,
+      # WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, etc.) preenchem-se
+      # em Environment no painel do Render — nunca no código.
