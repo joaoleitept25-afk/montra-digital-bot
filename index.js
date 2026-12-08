@@ -31,6 +31,9 @@ const TOPGESTOR_WEBHOOK_SECRET = process.env.TOPGESTOR_WEBHOOK_SECRET || '';
 const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '';
 const PAYMENT_IMAGE_URL =
   process.env.PAYMENT_IMAGE_URL || 'https://montra-digital-bot.onrender.com/assets/pagamento.png';
+// Vídeo do tutorial de pagamento (ficheiro a enviar pelo João).
+const PAYMENT_TUTORIAL_VIDEO_URL =
+  process.env.PAYMENT_TUTORIAL_VIDEO_URL || 'https://montra-digital-bot.onrender.com/assets/tutorial-pagamento.mp4';
 const ACCESS_INSTRUCTIONS =
   process.env.ACCESS_INSTRUCTIONS ||
   'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.';
@@ -69,6 +72,27 @@ function findOrderByPhone(phone) {
 }
 
 // ---------------------------------------------------------------- envio
+async function sendWhatsAppVideo(to, videoUrl, caption) {
+  if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
+    console.log('[MODO TESTE] Sem WHATSAPP_TOKEN — vídeo que seria enviado para', to, ':', videoUrl);
+    return false;
+  }
+  try {
+    const payload = { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'video' };
+    payload.video = caption ? { link: videoUrl, caption } : { link: videoUrl };
+    const res = await fetch(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) console.error('[WhatsApp] Erro ao enviar vídeo:', res.status, await res.text());
+    return res.ok;
+  } catch (err) {
+    console.error('[WhatsApp] Falha de rede ao enviar vídeo:', err.message);
+    return false;
+  }
+}
+
 async function sendWhatsAppImage(to, imageUrl, caption) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
     console.log('[MODO TESTE] Sem WHATSAPP_TOKEN — imagem que seria enviada para', to, ':', imageUrl);
@@ -175,6 +199,7 @@ const FAQ_TEXT =
   '— Quanto custa? Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00.\n' +
   '— Em que aparelhos funciona? TV, celular, tablet e computador.\n' +
   '— Como pago? Por PIX, apos escolher o plano.\n' +
+  '— Como pago passo a passo? E so me dizer TUTORIAL.\n' +
   '— Quando recebo o acesso? ' +
   'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.\n' +
   '— Como renovo? E so me dizer que quer renovar.\n' +
@@ -200,6 +225,21 @@ function paymentInfoText(profileName) {
   );
 }
 
+// Tutorial de pagamento passo a passo (pt-BR) — montado com o que já
+// está confirmado: escolha do plano, cobrança gerada, dados de PIX no
+// WhatsApp, acesso automático pelo Top Gestor após a confirmação.
+const PAYMENT_TUTORIAL_TEXT =
+  `📱 *COMO PAGAR — PASSO A PASSO*\n\n` +
+  `1️⃣ Escolha o seu plano: mensal, trimestral, semestral ou anual.\n` +
+  `2️⃣ Me diga o seu nome completo, para eu gerar a sua cobrança.\n` +
+  `3️⃣ Você vai receber aqui no WhatsApp os dados para pagar com PIX.\n` +
+  `4️⃣ Abra o aplicativo do seu banco e pague com PIX — pode ser pelo QR Code ou pelo código copia e cola.\n` +
+  `💡 Os dados do PIX (QR Code ou código copia e cola) chegam aqui no WhatsApp junto com a cobrança — não precisa pedir a chave, ela vem junto.\n` +
+  `5️⃣ Pronto! Assim que o pagamento for confirmado, o seu acesso é ativado automaticamente pelo Top Gestor, sem precisar fazer mais nada. ✅\n\n` +
+  `💡 Se for renovação, o link de pagamento chega 5 dias antes do vencimento, 3 dias antes e no dia do vencimento — e você também pode trocar de plano na hora de pagar.\n\n` +
+  `❓ Alguma dúvida? É só pedir para falar com um atendente — todos os dias, das 9h00 às 00h00 (horário de Brasília).\n\n` +
+  `📹✨ Assista ao vídeo e veja o passo a passo de como fazer o pagamento certinho 👉`;
+
 // Reiniciar o roteador (texto do João, em pt-BR) — resolve a maioria
 // das falhas de travamento / não carrega.
 const ROUTER_RESTART_TEXT =
@@ -219,8 +259,15 @@ function faqAnswer(lower, profileName) {
     return 'Funciona em TV, celular, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
   if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento') || lower.includes('link de pagamento'))
     return paymentInfoText(profileName);
+  // Clientes novos quase nunca pedem o tutorial — dizem que não sabem
+  // pagar pelo link ou pedem a chave PIX. Por isso o tutorial também
+  // responde a essas falas, sem esperar que peçam por ele.
+  if (lower.includes('nao sei pagar') || lower.includes('não sei pagar') || lower.includes('nao sei fazer') || lower.includes('não sei fazer') || lower.includes('nao sei como pagar') || lower.includes('não sei como pagar') || lower.includes('chave pix') || lower.includes('chave do pix') || lower.includes('me passa a chave') || lower.includes('passa a chave') || lower.includes('nao consigo pagar') || lower.includes('não consigo pagar') || lower.includes('pagar pelo link') || lower.includes('nao sei usar o link') || lower.includes('não sei usar o link'))
+    return PAYMENT_TUTORIAL_TEXT;
+  if (lower.includes('tutorial') || lower.includes('passo a passo') || lower.includes('como faco para pagar') || lower.includes('como faço para pagar') || lower.includes('como faco o pagamento') || lower.includes('como faço o pagamento') || lower.includes('como eu pago') || lower.includes('me ensina a pagar') || lower.includes('me ensina como pagar'))
+    return PAYMENT_TUTORIAL_TEXT;
   if (lower.includes('pagamento') || lower.includes('pagar') || lower.includes('pago') || lower.includes('pix') || lower.includes('cobra') || lower.includes('boleto') || lower.includes('cartao') || lower.includes('cartão'))
-    return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor.';
+    return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor. Se quiser o passo a passo, e so me dizer TUTORIAL.';
   if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('ativar') || lower.includes('liber'))
     return 'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.';
   if (lower.includes('roteador') || lower.includes('reiniciar') || lower.includes('travando') || lower.includes('travou') || lower.includes('falha') || lower.includes('nao carrega') || lower.includes('não carrega') || lower.includes('nao abre') || lower.includes('não abre'))
@@ -321,19 +368,26 @@ async function finishOrder(session, to, kind) {
   if (charge.integrated) {
     await sendWhatsApp(
       to,
-      `Perfeito! Estamos a gerar a sua cobranca.\nEm instantes voce recebe os dados para pagamento por PIX,\nno valor de ${fmt(plan.preco)}, referentes ao plano ${plan.nome}.\nAssim que o pagamento for confirmado, o seu acesso e ativado\ne voce recebe aqui as instrucoes para comecar a assistir.`,
+      `Perfeito! Estamos gerando a sua cobrança.\nEm instantes você recebe os dados para pagamento por PIX,\nno valor de ${fmt(plan.preco)}, referentes ao plano ${plan.nome}.\nAssim que o pagamento for confirmado, o seu acesso é ativado\ne você recebe aqui as instruções para começar a assistir.`,
     );
   } else {
     // Cenario B — semi-automatico: o dono cria a cobranca no Top Gestor.
     await sendWhatsApp(
       to,
-      `Perfeito, ${session.name || ''}! O seu pedido ficou registado:\nPlano: ${plan.nome} — ${fmt(plan.preco)}.\nEm instantes voce recebe os dados para pagamento por PIX.\nAssim que o pagamento for confirmado, o seu acesso e ativado\ne voce recebe aqui as instrucoes para comecar a assistir.`,
+      `Perfeito, ${session.name || ''}! O seu pedido ficou registrado:\nPlano: ${plan.nome} — ${fmt(plan.preco)}.\nEm instantes você recebe os dados para pagamento por PIX.\nAssim que o pagamento for confirmado, o seu acesso é ativado\ne você recebe aqui as instruções para começar a assistir.`,
     );
     await notifyOwner(
       `Novo pedido Montra Digital (${kind}): ${order.name} (${to}) — Plano ${plan.nome}, ${fmt(plan.preco)}. ` +
         `Criar a cobranca no Top Gestor. Pedido ${order.id}.` +
         (charge.reason ? ` Nota: ${charge.reason}` : ''),
     );
+  }
+  // Venda nova: o cliente quase nunca pede o tutorial, mas é ele quem
+  // mais precisa — manda o passo a passo (e o vídeo) logo depois do
+  // pedido, antes de ele travar no pagamento.
+  if (kind === 'venda') {
+    await sendWhatsApp(to, PAYMENT_TUTORIAL_TEXT);
+    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
   }
 }
 
@@ -356,6 +410,23 @@ async function handleText(session, to, rawText) {
     await notifyOwner(`Cliente ${to} pediu atendimento humano. Assunto: ${session.issue || session.planId || 'geral'}.`);
     return;
   }
+  // Dificuldade para pagar / chave PIX: vale em qualquer passo da
+  // conversa, porque o cliente novo trava no pagamento no meio da venda.
+  if (
+    lower.includes('nao sei pagar') || lower.includes('não sei pagar') ||
+    lower.includes('nao sei fazer') || lower.includes('não sei fazer') ||
+    lower.includes('nao sei como pagar') || lower.includes('não sei como pagar') ||
+    lower.includes('chave pix') || lower.includes('chave do pix') ||
+    lower.includes('me passa a chave') || lower.includes('passa a chave') ||
+    lower.includes('nao consigo pagar') || lower.includes('não consigo pagar') ||
+    lower.includes('pagar pelo link') || lower.includes('nao sei usar o link') ||
+    lower.includes('não sei usar o link')
+  ) {
+    session.step = 'menu';
+    await sendWhatsApp(to, PAYMENT_TUTORIAL_TEXT);
+    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
+    return;
+  }
   // Primeiro atendimento: responder duvidas diretas antes de qualquer fluxo,
   // mas sem interromper um fluxo ja em curso (venda, renovacao, suporte).
   if (session.step === 'menu' || session.step === 'done' || !session.step) {
@@ -369,6 +440,10 @@ async function handleText(session, to, rawText) {
         await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
       }
       await sendWhatsApp(to, faq, MENU_BUTTONS);
+      // Tutorial de pagamento: o vídeo vai logo depois do texto.
+      if (faq.startsWith('📱 *COMO PAGAR')) {
+        await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
+      }
       return;
     }
   }
