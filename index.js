@@ -102,7 +102,7 @@ async function sendWhatsApp(to, body, buttons) {
 const MENU_TEXT =
   'Ola! Bem-vindo a Montra Digital — Tudo a um Click!\n' +
   'Filmes, series e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n' +
-  'Me conta o que voce precisa: posso mostrar os planos, ajudar a renovar, resolver um problema ou chamar um atendente para falar consigo.';
+  'Me conta o que voce precisa: posso mostrar os planos, ajudar a renovar, resolver um problema ou chamar um atendente para falar com você.';
 
 // Boas-vindas criativas: saudacao conforme a hora de Brasilia e nome da
 // pessoa quando a Meta envia o nome do perfil do WhatsApp (contacts[0]).
@@ -147,7 +147,7 @@ const FAQ_TEXT =
   'Duvidas frequentes da Montra Digital:\n' +
   '— O que e a Montra Digital? Filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato.\n' +
   '— Quanto custa? Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00.\n' +
-  '— Em que aparelhos funciona? TV, telemovel, tablet e computador.\n' +
+  '— Em que aparelhos funciona? TV, celular, tablet e computador.\n' +
   '— Como pago? Por PIX, apos escolher o plano.\n' +
   '— Quando recebo o acesso? ' +
   'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.\n' +
@@ -162,7 +162,7 @@ function faqAnswer(lower) {
   if (lower.includes('como funciona') || lower.includes('o que e') || lower.includes('o que é') || lower.includes('o que inclui') || lower.includes('o que tem'))
     return 'A Montra Digital e streaming com filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato apos a confirmacao do pagamento. Se quiser, posso mostrar os nossos planos.';
   if (lower.includes('dispositivo') || lower.includes('aparelho') || lower.includes('tv') || lower.includes('celular') || lower.includes('telemovel') || lower.includes('computador') || lower.includes('tablet'))
-    return 'Funciona em TV, telemovel, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
+    return 'Funciona em TV, celular, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
   if (lower.includes('pagamento') || lower.includes('pagar') || lower.includes('pago') || lower.includes('pix') || lower.includes('cobra') || lower.includes('boleto') || lower.includes('cartao') || lower.includes('cartão'))
     return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor.';
   if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('ativar') || lower.includes('liber'))
@@ -170,7 +170,7 @@ function faqAnswer(lower) {
   if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento'))
     return 'Para renovar, e so me dizer que quer renovar. O seu plano atual pode ser renovado pelo mesmo valor ou trocado por um plano mais longo.';
   if (lower.includes('cancelar') || lower.includes('cancelamento'))
-    return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala consigo no horario de atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).';
+    return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala com você no horário de atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).';
   if (lower.includes('duvida') || lower.includes('dúvida') || lower.includes('pergunta') || lower.includes('informacao') || lower.includes('informação') || lower === '5')
     return FAQ_TEXT;
   return null;
@@ -236,7 +236,7 @@ async function confirmPlan(session, to, planId) {
   session.step = 'confirm_plan';
   await sendWhatsApp(
     to,
-    `Otima escolha!\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes e series, TV ao vivo, todos os dispositivos e acesso imediato.\nPosso avancar com a cobranca? Responda SIM para continuar.`,
+    `Otima escolha!\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes e series, TV ao vivo, todos os dispositivos e acesso imediato.\nPosso avançar com a cobrança? Responde SIM para continuar.`,
     [{ id: 'confirmar_sim', title: 'SIM, avancar' }],
   );
 }
@@ -338,7 +338,7 @@ async function handleText(session, to, rawText) {
         session.kind = 'renovacao';
         await sendWhatsApp(
           to,
-          `Ola, ${text}! Encontrei o seu plano ${plan.nome}.\nQuer renovar o mesmo plano por ${fmt(plan.preco)}?\nOu aproveite para mudar para um plano mais longo e economizar:\nTrimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00\nResponda com o plano que prefere e geramos a cobranca na hora.`,
+          `Ola, ${text}! Encontrei o seu plano ${plan.nome}.\nQuer renovar o mesmo plano por ${fmt(plan.preco)}?\nOu aproveite para mudar para um plano mais longo e economizar:\nTrimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00\nMe diz qual plano você prefere que a gente gera a cobrança na hora.`,
         );
       } else {
         session.step = 'choose_plan';
@@ -352,7 +352,7 @@ async function handleText(session, to, rawText) {
       session.step = 'support_ask_device';
       await sendWhatsApp(
         to,
-        'Vamos resolver isso. Primeiro, confirme para mim:\n1 — A sua internet esta a funcionar noutras aplicacoes?\n2 — Ja fechou e voltou a abrir a aplicacao?\n3 — Em que dispositivo esta a assistir (TV, telemovel, computador)?\nResponda e eu digo-lhe o proximo passo.',
+        'Vamos resolver isso. Primeiro, confirma para mim:\n1 — A sua internet está funcionando em outros aplicativos?\n2 — Já fechou e abriu o aplicativo de novo?\n3 — Em qual aparelho você está assistindo (TV, celular, computador)?\nMe responde e eu te digo o próximo passo.',
       );
       return;
     }
@@ -361,7 +361,7 @@ async function handleText(session, to, rawText) {
       session.step = 'support_ask_fixed';
       await sendWhatsApp(
         to,
-        'Obrigado. Tente agora, por ordem:\n1 — Feche a aplicacao e volte a abrir.\n2 — Se continuar, reinicie o dispositivo.\n3 — Se travar, aproxime-se do router ou baixe a qualidade de imagem.\nResolveu? Responda SIM ou NAO.',
+        'Obrigado. Tenta agora, nesta ordem:\n1 — Fecha o aplicativo e abre de novo.\n2 — Se continuar, reinicia o aparelho.\n3 — Se travar, chega mais perto do roteador ou baixa a qualidade da imagem.\nResolveu? Responde SIM ou NÃO.',
       );
       return;
     }
@@ -395,7 +395,7 @@ async function handleText(session, to, rawText) {
         session.step = 'support_ask_issue';
         await sendWhatsApp(
           to,
-          'Vamos resolver. Qual e o problema: nao abre / nao carrega, esta a travar, problema de acesso (login), ou nao funciona num dispositivo especifico? Descreva em poucas palavras.',
+          'Vamos resolver. Qual é o problema: não abre / não carrega, está travando, problema de acesso (login), ou não funciona num aparelho específico? Me conta em poucas palavras.',
         );
         return;
       }
@@ -420,7 +420,7 @@ async function handleButton(session, to, buttonId) {
     session.step = 'support_ask_issue';
     return sendWhatsApp(
       to,
-      'Vamos resolver. Qual e o problema: nao abre / nao carrega, esta a travar, problema de acesso (login), ou nao funciona num dispositivo especifico? Descreva em poucas palavras.',
+      'Vamos resolver. Qual é o problema: não abre / não carrega, está travando, problema de acesso (login), ou não funciona num aparelho específico? Me conta em poucas palavras.',
     );
   }
   if (buttonId === 'confirmar_sim') return askName(session, to);
