@@ -16,6 +16,9 @@ const path = require('path');
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+// Imagens do bot (ex.: pagamento.png) servidas em /assets — o WhatsApp
+// precisa de um link público para enviar a imagem na conversa.
+app.use('/assets', express.static(path.join(__dirname, 'public')));
 
 const PORT = Number(process.env.PORT || 3000);
 const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || '';
@@ -26,6 +29,8 @@ const TOPGESTOR_API_TOKEN = process.env.TOPGESTOR_API_TOKEN || '';
 const TOPGESTOR_CREATE_CHARGE_PATH = process.env.TOPGESTOR_CREATE_CHARGE_PATH || '/charges';
 const TOPGESTOR_WEBHOOK_SECRET = process.env.TOPGESTOR_WEBHOOK_SECRET || '';
 const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '';
+const PAYMENT_IMAGE_URL =
+  process.env.PAYMENT_IMAGE_URL || 'https://montra-digital-bot.onrender.com/assets/pagamento.png';
 const ACCESS_INSTRUCTIONS =
   process.env.ACCESS_INSTRUCTIONS ||
   'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.';
@@ -64,6 +69,27 @@ function findOrderByPhone(phone) {
 }
 
 // ---------------------------------------------------------------- envio
+async function sendWhatsAppImage(to, imageUrl, caption) {
+  if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
+    console.log('[MODO TESTE] Sem WHATSAPP_TOKEN — imagem que seria enviada para', to, ':', imageUrl);
+    return false;
+  }
+  try {
+    const payload = { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'image' };
+    payload.image = caption ? { link: imageUrl, caption } : { link: imageUrl };
+    const res = await fetch(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) console.error('[WhatsApp] Erro ao enviar imagem:', res.status, await res.text());
+    return res.ok;
+  } catch (err) {
+    console.error('[WhatsApp] Falha de rede ao enviar imagem:', err.message);
+    return false;
+  }
+}
+
 async function sendWhatsApp(to, body, buttons) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
     console.log('[MODO TESTE] Sem WHATSAPP_TOKEN — mensagem que seria enviada para', to, ':', body);
@@ -156,19 +182,49 @@ const FAQ_TEXT =
   'Atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).\n' +
   'Se quiser, posso mostrar os nossos planos.';
 
-function faqAnswer(lower) {
+// Informações sobre pagamentos e renovação (texto do João, em pt-BR).
+function paymentInfoText(profileName) {
+  const nome = (profileName || '').trim();
+  const saudacao = nome ? `Olá, ${nome.split(' ')[0]}! 😊` : 'Olá! 😊';
+  return (
+    `💳 *INFORMAÇÕES SOBRE PAGAMENTOS*\n\n` +
+    `${saudacao}\n\n` +
+    `Para facilitar a renovação da sua assinatura, você receberá o link de pagamento:\n\n` +
+    `📅 5 dias antes do vencimento;\n` +
+    `📅 3 dias antes do vencimento;\n` +
+    `📅 No próprio dia do vencimento.\n\n` +
+    `🔄 Durante o pagamento, você também pode alterar o seu plano, caso tenha interesse.\n\n` +
+    `✅ Após a confirmação do pagamento, a sua assinatura será renovada automaticamente, sem precisar fazer mais nada!\n\n` +
+    `💙 Obrigado pela confiança!\n\n` +
+    `*MONTRA DIGITAL — TUDO A UM CLICK!*`
+  );
+}
+
+// Reiniciar o roteador (texto do João, em pt-BR) — resolve a maioria
+// das falhas de travamento / não carrega.
+const ROUTER_RESTART_TEXT =
+  `99% das falhas se resolvem assim 👇\n\n` +
+  `*REINICIANDO O ROTEADOR*\n\n` +
+  `1️⃣ Desligue seu roteador, TV Box ou Smart TV da tomada e espere por 3 minutos.\n` +
+  `2️⃣ Ligue novamente os aparelhos e espere por mais 2 minutos até a conexão se restabelecer.\n` +
+  `3️⃣ Pronto! Já pode acessar normalmente ✅\n\n` +
+  `👍 Agora é só acessar e aproveitar!`;
+
+function faqAnswer(lower, profileName) {
   if (lower.includes('preco') || lower.includes('preço') || lower.includes('qual o preco') || lower.includes('qual o preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('quanto é') || lower.includes('quanto e'))
     return 'Os nossos planos sao: Mensal R$ 30,00 | Trimestral R$ 80,00 (economize R$ 40) | Semestral R$ 150,00 (economize R$ 60) | Anual R$ 270,00 (economize R$ 150). Todos com filmes, series e TV ao vivo. Se quiser, posso mostrar os nossos planos com mais detalhe.';
   if (lower.includes('como funciona') || lower.includes('o que e') || lower.includes('o que é') || lower.includes('o que inclui') || lower.includes('o que tem'))
     return 'A Montra Digital e streaming com filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato apos a confirmacao do pagamento. Se quiser, posso mostrar os nossos planos.';
   if (lower.includes('dispositivo') || lower.includes('aparelho') || lower.includes('tv') || lower.includes('celular') || lower.includes('telemovel') || lower.includes('computador') || lower.includes('tablet'))
     return 'Funciona em TV, celular, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
+  if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento') || lower.includes('link de pagamento'))
+    return paymentInfoText(profileName);
   if (lower.includes('pagamento') || lower.includes('pagar') || lower.includes('pago') || lower.includes('pix') || lower.includes('cobra') || lower.includes('boleto') || lower.includes('cartao') || lower.includes('cartão'))
     return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor.';
   if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('ativar') || lower.includes('liber'))
     return 'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.';
-  if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento'))
-    return 'Para renovar, e so me dizer que quer renovar. O seu plano atual pode ser renovado pelo mesmo valor ou trocado por um plano mais longo.';
+  if (lower.includes('roteador') || lower.includes('reiniciar') || lower.includes('travando') || lower.includes('travou') || lower.includes('falha') || lower.includes('nao carrega') || lower.includes('não carrega') || lower.includes('nao abre') || lower.includes('não abre'))
+    return `${ROUTER_RESTART_TEXT}\n\nResolveu? Me diz SIM ou NÃO.`;
   if (lower.includes('cancelar') || lower.includes('cancelamento'))
     return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala com você no horário de atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).';
   if (lower.includes('duvida') || lower.includes('dúvida') || lower.includes('pergunta') || lower.includes('informacao') || lower.includes('informação') || lower === '5')
@@ -303,9 +359,15 @@ async function handleText(session, to, rawText) {
   // Primeiro atendimento: responder duvidas diretas antes de qualquer fluxo,
   // mas sem interromper um fluxo ja em curso (venda, renovacao, suporte).
   if (session.step === 'menu' || session.step === 'done' || !session.step) {
-    const faq = faqAnswer(lower);
+    const faq = faqAnswer(lower, session.profileName);
     if (faq) {
-      session.step = 'menu';
+      // Resposta de suporte (reiniciar o roteador): o SIM/NÃO seguinte
+      // é tratado pelo passo de suporte, não volta ao menu.
+      session.step = faq.startsWith('99% das falhas') ? 'support_ask_fixed' : 'menu';
+      // Renovação/vencimento: a imagem de pagamento vai junto com o texto.
+      if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento') || lower.includes('link de pagamento')) {
+        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
+      }
       await sendWhatsApp(to, faq, MENU_BUTTONS);
       return;
     }
@@ -349,6 +411,22 @@ async function handleText(session, to, rawText) {
     }
     case 'support_ask_issue': {
       session.issue = text;
+      // Problema de acesso (login/senha): não é caso de reiniciar o
+      // roteador — o acesso vem do Top Gestor após o pagamento.
+      if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('nao consigo acessar') || lower.includes('não consigo acessar') || lower.includes('nao entra') || lower.includes('não entra')) {
+        session.step = 'support_ask_fixed';
+        await sendWhatsApp(
+          to,
+          `Vamos resolver o seu acesso 🔐\n\n` +
+          `O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.\n\n` +
+          `Confere pra mim:\n` +
+          `1 — O pagamento já foi confirmado? Se ainda não, é só aguardar a confirmação.\n` +
+          `2 — Você está tentando entrar com o mesmo número de WhatsApp da assinatura?\n` +
+          `3 — Já olhou as mensagens aqui no WhatsApp? O acesso chega por aqui.\n\n` +
+          `Resolveu? Responde SIM ou NÃO.`,
+        );
+        return;
+      }
       session.step = 'support_ask_device';
       await sendWhatsApp(
         to,
@@ -361,7 +439,7 @@ async function handleText(session, to, rawText) {
       session.step = 'support_ask_fixed';
       await sendWhatsApp(
         to,
-        'Obrigado. Tenta agora, nesta ordem:\n1 — Fecha o aplicativo e abre de novo.\n2 — Se continuar, reinicia o aparelho.\n3 — Se travar, chega mais perto do roteador ou baixa a qualidade da imagem.\nResolveu? Responde SIM ou NÃO.',
+        `${ROUTER_RESTART_TEXT}\n\nResolveu? Responde SIM ou NÃO.`,
       );
       return;
     }
