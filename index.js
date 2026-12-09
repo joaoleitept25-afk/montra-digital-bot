@@ -177,7 +177,7 @@ function welcomeText(profileName) {
     `Sou a Luna 🌙, a atendente virtual da Montra, e estou aqui para te ajudar! 🤖\n` +
     `${g.frase.charAt(0).toUpperCase() + g.frase.slice(1)}\n` +
     `Filmes, séries e TV ao vivo 📺, em todos os seus dispositivos 📱💻, com acesso imediato ⚡\n` +
-    `Me conta o que você precisa 👇 planos 💳, renovar 🔄, resolver um problema 🛠️ ou falar com um atendente 🙋`
+    `Me conta o que você precisa 👇 planos 💳, pagamento 💰, resolver um problema 🛠️ ou falar com um atendente 🙋`
   );
 }
 
@@ -282,7 +282,7 @@ function faqAnswer(lower, profileName) {
 
 const MENU_BUTTONS = [
   { id: 'menu_planos', title: 'Ver planos' },
-  { id: 'menu_renovar', title: 'Renovar' },
+  { id: 'menu_pagamento', title: 'Pagamento' },
   { id: 'menu_suporte', title: 'Suporte' },
 ];
 const PLAN_BUTTONS = [
@@ -466,25 +466,6 @@ async function handleText(session, to, rawText) {
       session.name = text;
       return finishOrder(session, to, session.kind || 'venda');
     }
-    case 'renew_ask_name': {
-      session.name = text;
-      const last = findOrderByPhone(to);
-      if (last && PLANS[last.planId]) {
-        session.planId = last.planId;
-        const plan = PLANS[last.planId];
-        session.step = 'confirm_plan';
-        session.kind = 'renovacao';
-        await sendWhatsApp(
-          to,
-          `Olá, ${text}! Encontrei o seu plano ${plan.nome}.\nQuer renovar o mesmo plano por ${fmt(plan.preco)}?\nOu aproveite para mudar para um plano mais longo e economizar:\nTrimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00\nMe diz qual plano você prefere que a gente gera a cobrança na hora.`,
-        );
-      } else {
-        session.step = 'choose_plan';
-        session.kind = 'renovacao';
-        await sendWhatsApp(to, 'Não encontrei um plano anterior com este número. Qual plano quer assinar agora?', PLAN_BUTTONS);
-      }
-      return;
-    }
     case 'support_ask_issue': {
       session.issue = text;
       // Problema de acesso (login/senha): não é caso de reiniciar o
@@ -539,10 +520,10 @@ async function handleText(session, to, rawText) {
         session.kind = 'venda';
         return startSale(session, to);
       }
-      if (lower === '2' || lower.includes('renovar') || lower.includes('ja sou cliente')) {
-        session.kind = 'renovacao';
-        session.step = 'renew_ask_name';
-        await sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual é o nome com que a conta foi criada?');
+      if (lower === '2' || lower.includes('renovar') || lower.includes('ja sou cliente') || lower.includes('pagamento') || lower.includes('pagar')) {
+        session.step = 'menu';
+        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
+        await sendWhatsApp(to, paymentInfoText(session.profileName), MENU_BUTTONS);
         return;
       }
       if (lower === '3' || lower.includes('suporte') || lower.includes('problema') || lower.includes('nao abre') || lower.includes('trav')) {
@@ -565,10 +546,11 @@ async function handleButton(session, to, buttonId) {
     session.kind = 'venda';
     return startSale(session, to);
   }
-  if (buttonId === 'menu_renovar') {
-    session.kind = 'renovacao';
-    session.step = 'renew_ask_name';
-    return sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual é o nome com que a conta foi criada?');
+  if (buttonId === 'menu_pagamento') {
+    return (async () => {
+      await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
+      await sendWhatsApp(to, paymentInfoText(session.profileName), MENU_BUTTONS);
+    })();
   }
   if (buttonId === 'menu_suporte') {
     session.step = 'support_ask_issue';
