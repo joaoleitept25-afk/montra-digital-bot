@@ -174,8 +174,8 @@ function welcomeText(profileName) {
   return (
     `${g.saudacao}${para}! ${g.emoji}✨\n` +
     `Bem-vindo(a) à Montra Digital — Tudo a um Click! 🎬🍿 ${g.frase}\n` +
+    `Sou a Luna 🌙, a atendente virtual da Montra, e estou aqui para te ajudar! 🤖\n` +
     `Filmes, séries e TV ao vivo 📺, em todos os seus dispositivos 📱💻, com acesso imediato ⚡\n` +
-    `Sou o atendente virtual da Montra 🤖 e estou aqui para te ajudar!\n` +
     `Me conta o que você precisa 👇 planos 💳, renovar 🔄, resolver um problema 🛠️ ou falar com um atendente 🙋`
   );
 }
