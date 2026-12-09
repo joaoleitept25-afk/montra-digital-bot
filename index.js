@@ -150,9 +150,9 @@ async function sendWhatsApp(to, body, buttons) {
 
 // ---------------------------------------------------------------- textos
 const MENU_TEXT =
-  'Ola! Bem-vindo a Montra Digital — Tudo a um Click!\n' +
-  'Filmes, series e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n' +
-  'Me conta o que voce precisa: posso mostrar os planos, ajudar a renovar, resolver um problema ou chamar um atendente para falar com você.';
+  'Olá! Bem-vindo à Montra Digital — Tudo a um Click!\n' +
+  'Filmes, séries e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n' +
+  'Me conta o que você precisa: posso mostrar os planos, ajudar a renovar, resolver um problema ou chamar um atendente para falar com você.';
 
 // Boas-vindas criativas: saudacao conforme a hora de Brasilia e nome da
 // pessoa quando a Meta envia o nome do perfil do WhatsApp (contacts[0]).
@@ -173,38 +173,39 @@ function welcomeText(profileName) {
   const para = nome ? `, ${nome}` : '';
   return (
     `${g.saudacao}${para}! ${g.emoji}✨\n` +
-    `Bem-vindo(a) à Montra Digital — Tudo a um Click! 🎬🍿 ${g.frase}\n` +
+    `Bem-vindo(a) à Montra Digital — Tudo a um Click! 🎬🍿\n` +
     `Sou a Luna 🌙, a atendente virtual da Montra, e estou aqui para te ajudar! 🤖\n` +
+    `${g.frase.charAt(0).toUpperCase() + g.frase.slice(1)}\n` +
     `Filmes, séries e TV ao vivo 📺, em todos os seus dispositivos 📱💻, com acesso imediato ⚡\n` +
     `Me conta o que você precisa 👇 planos 💳, renovar 🔄, resolver um problema 🛠️ ou falar com um atendente 🙋`
   );
 }
 
 const PLANS_TEXT =
-  'Estes sao os nossos planos — todos com filmes e series, TV ao vivo,\n' +
-  'acesso em todos os dispositivos e ativacao imediata:\n' +
-  'MENSAL — R$ 30,00 (1 mes)\n' +
+  'Estes são os nossos planos — todos com filmes e séries, TV ao vivo,\n' +
+  'acesso em todos os dispositivos e ativação imediata:\n' +
+  'MENSAL — R$ 30,00 (1 mês)\n' +
   'TRIMESTRAL — R$ 80,00 (3 meses) — economize R$ 40\n' +
   'SEMESTRAL — R$ 150,00 (6 meses) — economize R$ 60\n' +
   'ANUAL — R$ 270,00 (12 meses) — economize R$ 150\n' +
-  'Dica: no plano Anual, cada mes sai a apenas R$ 22,50.\n' +
-  'Qual plano voce quer assinar? E so me dizer: mensal, trimestral, semestral ou anual.';
+  'Dica: no plano Anual, cada mês sai a apenas R$ 22,50.\n' +
+  'Qual plano você quer assinar? É só me dizer: mensal, trimestral, semestral ou anual.';
 
 // Primeiro atendimento: respostas diretas as duvidas mais comuns,
 // sem obrigar o cliente a passar pelo menu. O bot so passa para um
 // atendente humano quando o cliente pede ou quando nao sabe responder.
 const FAQ_TEXT =
-  'Duvidas frequentes da Montra Digital:\n' +
-  '— O que e a Montra Digital? Filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato.\n' +
+  'Dúvidas frequentes da Montra Digital:\n' +
+  '— O que é a Montra Digital? Filmes, séries e TV ao vivo, em todos os dispositivos, com acesso imediato.\n' +
   '— Quanto custa? Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00.\n' +
   '— Em que aparelhos funciona? TV, celular, tablet e computador.\n' +
-  '— Como pago? Por PIX, apos escolher o plano.\n' +
-  '— Como pago passo a passo? E so me dizer TUTORIAL.\n' +
+  '— Como pago? Por PIX, após escolher o plano.\n' +
+  '— Como pago passo a passo? É só me dizer TUTORIAL.\n' +
   '— Quando recebo o acesso? ' +
-  'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.\n' +
-  '— Como renovo? E so me dizer que quer renovar.\n' +
+  'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.\n' +
+  '— Como renovo? É só me dizer que quer renovar.\n' +
   '— E se travar? Me conta o problema ou pede para falar com um atendente.\n' +
-  'Atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).\n' +
+  'Atendimento humano: todos os dias, das 9h00 às 00h00 (horário de Brasília).\n' +
   'Se quiser, posso mostrar os nossos planos.';
 
 // Informações sobre pagamentos e renovação (texto do João, em pt-BR).
@@ -252,9 +253,9 @@ const ROUTER_RESTART_TEXT =
 
 function faqAnswer(lower, profileName) {
   if (lower.includes('preco') || lower.includes('preço') || lower.includes('qual o preco') || lower.includes('qual o preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('quanto é') || lower.includes('quanto e'))
-    return 'Os nossos planos sao: Mensal R$ 30,00 | Trimestral R$ 80,00 (economize R$ 40) | Semestral R$ 150,00 (economize R$ 60) | Anual R$ 270,00 (economize R$ 150). Todos com filmes, series e TV ao vivo. Se quiser, posso mostrar os nossos planos com mais detalhe.';
+    return 'Os nossos planos são: Mensal R$ 30,00 | Trimestral R$ 80,00 (economize R$ 40) | Semestral R$ 150,00 (economize R$ 60) | Anual R$ 270,00 (economize R$ 150). Todos com filmes, séries e TV ao vivo. Se quiser, posso mostrar os nossos planos com mais detalhe.';
   if (lower.includes('como funciona') || lower.includes('o que e') || lower.includes('o que é') || lower.includes('o que inclui') || lower.includes('o que tem'))
-    return 'A Montra Digital e streaming com filmes, series e TV ao vivo, em todos os dispositivos, com acesso imediato apos a confirmacao do pagamento. Se quiser, posso mostrar os nossos planos.';
+    return 'A Montra Digital é streaming com filmes, séries e TV ao vivo, em todos os dispositivos, com acesso imediato após a confirmação do pagamento. Se quiser, posso mostrar os nossos planos.';
   if (lower.includes('dispositivo') || lower.includes('aparelho') || lower.includes('tv') || lower.includes('celular') || lower.includes('telemovel') || lower.includes('computador') || lower.includes('tablet'))
     return 'Funciona em TV, celular, tablet e computador — em todos os seus dispositivos, com o mesmo acesso.';
   if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento') || lower.includes('link de pagamento'))
@@ -267,13 +268,13 @@ function faqAnswer(lower, profileName) {
   if (lower.includes('tutorial') || lower.includes('passo a passo') || lower.includes('como faco para pagar') || lower.includes('como faço para pagar') || lower.includes('como faco o pagamento') || lower.includes('como faço o pagamento') || lower.includes('como eu pago') || lower.includes('me ensina a pagar') || lower.includes('me ensina como pagar'))
     return PAYMENT_TUTORIAL_TEXT;
   if (lower.includes('pagamento') || lower.includes('pagar') || lower.includes('pago') || lower.includes('pix') || lower.includes('cobra') || lower.includes('boleto') || lower.includes('cartao') || lower.includes('cartão'))
-    return 'O pagamento e por PIX, apos escolher o plano. Assim que o pagamento for confirmado, o seu acesso e ativado automaticamente pelo Top Gestor. Se quiser o passo a passo, e so me dizer TUTORIAL.';
+    return 'O pagamento é por PIX, após escolher o plano. Assim que o pagamento for confirmado, o seu acesso é ativado automaticamente pelo Top Gestor. Se quiser o passo a passo, é só me dizer TUTORIAL.';
   if (lower.includes('acesso') || lower.includes('login') || lower.includes('senha') || lower.includes('entrar') || lower.includes('ativar') || lower.includes('liber'))
-    return 'O acesso e enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento as mensagens aqui no WhatsApp.';
+    return 'O acesso é enviado automaticamente pelo Top Gestor assim que o pagamento for confirmado, sem links — fique atento às mensagens aqui no WhatsApp.';
   if (lower.includes('roteador') || lower.includes('reiniciar') || lower.includes('travando') || lower.includes('travou') || lower.includes('falha') || lower.includes('nao carrega') || lower.includes('não carrega') || lower.includes('nao abre') || lower.includes('não abre'))
     return `${ROUTER_RESTART_TEXT}\n\nResolveu? Me diz SIM ou NÃO.`;
   if (lower.includes('cancelar') || lower.includes('cancelamento'))
-    return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala com você no horário de atendimento humano: todos os dias, das 9h00 as 00h00 (horario de Brasilia).';
+    return 'Para cancelar ou pedir ajuda com o seu plano, diga ATENDENTE e um atendente fala com você no horário de atendimento humano: todos os dias, das 9h00 às 00h00 (horário de Brasília).';
   if (lower.includes('duvida') || lower.includes('dúvida') || lower.includes('pergunta') || lower.includes('informacao') || lower.includes('informação') || lower === '5')
     return FAQ_TEXT;
   return null;
@@ -339,14 +340,14 @@ async function confirmPlan(session, to, planId) {
   session.step = 'confirm_plan';
   await sendWhatsApp(
     to,
-    `Otima escolha!\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes e series, TV ao vivo, todos os dispositivos e acesso imediato.\nPosso avançar com a cobrança? Responde SIM para continuar.`,
+    `Ótima escolha!\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes e séries, TV ao vivo, todos os dispositivos e acesso imediato.\nPosso avançar com a cobrança? Responde SIM para continuar.`,
     [{ id: 'confirmar_sim', title: 'SIM, avancar' }],
   );
 }
 
 async function askName(session, to) {
   session.step = 'ask_name';
-  await sendWhatsApp(to, 'Perfeito! Para gerar a sua cobranca, qual e o seu nome completo?');
+  await sendWhatsApp(to, 'Perfeito! Para gerar a sua cobrança, qual é o seu nome completo?');
 }
 
 async function finishOrder(session, to, kind) {
@@ -405,7 +406,7 @@ async function handleText(session, to, rawText) {
     session.step = 'human';
     await sendWhatsApp(
       to,
-      `Vou passar a sua conversa para um atendente.\nJa deixei o resumo do seu pedido pronto, para nao ter de repetir nada.\nHorario de atendimento humano: ${HUMAN_HOURS}.\nAssim que houver resposta, ela aparece aqui mesmo, nesta conversa.`,
+      `Vou passar a sua conversa para um atendente.\nJá deixei o resumo do seu pedido pronto, para não ter de repetir nada.\nHorário de atendimento humano: ${HUMAN_HOURS}.\nAssim que houver resposta, ela aparece aqui mesmo, nesta conversa.`,
     );
     await notifyOwner(`Cliente ${to} pediu atendimento humano. Assunto: ${session.issue || session.planId || 'geral'}.`);
     return;
@@ -452,13 +453,13 @@ async function handleText(session, to, rawText) {
     case 'choose_plan': {
       const planId = Object.keys(PLANS).find((k) => lower.includes(k));
       if (planId) return confirmPlan(session, to, planId);
-      await sendWhatsApp(to, 'Nao reconheci o plano. E so me dizer: mensal, trimestral, semestral ou anual.');
+      await sendWhatsApp(to, 'Não reconheci o plano. É só me dizer: mensal, trimestral, semestral ou anual.');
       return;
     }
     case 'confirm_plan': {
       if (lower === 'sim' || lower.startsWith('sim')) return askName(session, to);
       session.step = 'menu';
-      await sendWhatsApp(to, 'Sem problema! Quando quiser, e so me chamar aqui que eu mostro os planos novamente.', MENU_BUTTONS);
+      await sendWhatsApp(to, 'Sem problema! Quando quiser, é só me chamar aqui que eu mostro os planos novamente.', MENU_BUTTONS);
       return;
     }
     case 'ask_name': {
@@ -475,12 +476,12 @@ async function handleText(session, to, rawText) {
         session.kind = 'renovacao';
         await sendWhatsApp(
           to,
-          `Ola, ${text}! Encontrei o seu plano ${plan.nome}.\nQuer renovar o mesmo plano por ${fmt(plan.preco)}?\nOu aproveite para mudar para um plano mais longo e economizar:\nTrimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00\nMe diz qual plano você prefere que a gente gera a cobrança na hora.`,
+          `Olá, ${text}! Encontrei o seu plano ${plan.nome}.\nQuer renovar o mesmo plano por ${fmt(plan.preco)}?\nOu aproveite para mudar para um plano mais longo e economizar:\nTrimestral R$ 80,00 | Semestral R$ 150,00 | Anual R$ 270,00\nMe diz qual plano você prefere que a gente gera a cobrança na hora.`,
         );
       } else {
         session.step = 'choose_plan';
         session.kind = 'renovacao';
-        await sendWhatsApp(to, 'Nao encontrei um plano anterior com este numero. Qual plano quer assinar agora?', PLAN_BUTTONS);
+        await sendWhatsApp(to, 'Não encontrei um plano anterior com este número. Qual plano quer assinar agora?', PLAN_BUTTONS);
       }
       return;
     }
@@ -521,12 +522,12 @@ async function handleText(session, to, rawText) {
     case 'support_ask_fixed': {
       if (lower.startsWith('sim')) {
         session.step = 'menu';
-        await sendWhatsApp(to, 'Otimo, fico feliz que tenha resolvido! Se precisar de novo, e so me chamar aqui.', MENU_BUTTONS);
+        await sendWhatsApp(to, 'Ótimo, fico feliz que tenha resolvido! Se precisar de novo, é só me chamar aqui.', MENU_BUTTONS);
       } else {
         session.step = 'human';
         await sendWhatsApp(
           to,
-          `Vou passar a sua conversa para um atendente.\nResumo: ${session.issue || 'problema de suporte'} — dispositivo/respostas: ${session.device || ''}.\nHorario de atendimento humano: ${HUMAN_HOURS}.`,
+          `Vou passar a sua conversa para um atendente.\nResumo: ${session.issue || 'problema de suporte'} — dispositivo/respostas: ${session.device || ''}.\nHorário de atendimento humano: ${HUMAN_HOURS}.`,
         );
         await notifyOwner(`Suporte Montra Digital — cliente ${to}: ${session.issue || ''} | ${session.device || ''}.`);
       }
@@ -541,7 +542,7 @@ async function handleText(session, to, rawText) {
       if (lower === '2' || lower.includes('renovar') || lower.includes('ja sou cliente')) {
         session.kind = 'renovacao';
         session.step = 'renew_ask_name';
-        await sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual e o nome com que a conta foi criada?');
+        await sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual é o nome com que a conta foi criada?');
         return;
       }
       if (lower === '3' || lower.includes('suporte') || lower.includes('problema') || lower.includes('nao abre') || lower.includes('trav')) {
@@ -567,7 +568,7 @@ async function handleButton(session, to, buttonId) {
   if (buttonId === 'menu_renovar') {
     session.kind = 'renovacao';
     session.step = 'renew_ask_name';
-    return sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual e o nome com que a conta foi criada?');
+    return sendWhatsApp(to, 'Claro! Para localizar a sua conta, qual é o nome com que a conta foi criada?');
   }
   if (buttonId === 'menu_suporte') {
     session.step = 'support_ask_issue';
@@ -652,7 +653,7 @@ app.post('/webhook/topgestor', async (req, res) => {
       }
       await sendWhatsApp(
         phone,
-        `Pagamento confirmado. Bem-vindo a Montra Digital!\nO seu plano ${planName || (order ? order.plan : '')} esta ativo${dueDate ? ` ate ${dueDate}` : ''}.\n${ACCESS_INSTRUCTIONS}\nGuarde esta conversa: e por aqui que voce renova e pede suporte.\nBom filme!`,
+        `Pagamento confirmado. Bem-vindo à Montra Digital!\nO seu plano ${planName || (order ? order.plan : '')} está ativo${dueDate ? ` até ${dueDate}` : ''}.\n${ACCESS_INSTRUCTIONS}\nGuarde esta conversa: é por aqui que você renova e pede suporte.\nBom filme!`,
       );
     }
   } catch (err) {
