@@ -172,11 +172,11 @@ function welcomeText(profileName) {
   const nome = (profileName || '').trim();
   const para = nome ? `, ${nome}` : '';
   return (
-    `${g.saudacao}${para}! ${g.emoji}\n` +
-    `Bem-vindo(a) à Montra Digital — Tudo a um Click! ${g.frase}\n` +
-    `Aqui você tem filmes, séries e TV ao vivo, em todos os seus dispositivos, com acesso imediato.\n` +
-    `Eu sou o atendente virtual da Montra e estou aqui para o primeiro atendimento: tirar dúvidas, dar informações sobre o serviço e ajudar você a assinar ou renovar.\n` +
-    `Me conta o que você precisa: posso mostrar os planos, ajudar a renovar, resolver um problema ou chamar um atendente para falar com você.`
+    `${g.saudacao}${para}! ${g.emoji}✨\n` +
+    `Bem-vindo(a) à Montra Digital — Tudo a um Click! 🎬🍿 ${g.frase}\n` +
+    `Filmes, séries e TV ao vivo 📺, em todos os seus dispositivos 📱💻, com acesso imediato ⚡\n` +
+    `Sou o atendente virtual da Montra 🤖 e estou aqui para te ajudar!\n` +
+    `Me conta o que você precisa 👇 planos 💳, renovar 🔄, resolver um problema 🛠️ ou falar com um atendente 🙋`
   );
 }
 
