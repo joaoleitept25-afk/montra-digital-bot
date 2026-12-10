@@ -29,6 +29,26 @@ const TOPGESTOR_API_TOKEN = process.env.TOPGESTOR_API_TOKEN || '';
 const TOPGESTOR_CREATE_CHARGE_PATH = process.env.TOPGESTOR_CREATE_CHARGE_PATH || '/charges';
 const TOPGESTOR_WEBHOOK_SECRET = process.env.TOPGESTOR_WEBHOOK_SECRET || '';
 const OWNER_WHATSAPP = process.env.OWNER_WHATSAPP || '';
+// Lista de ignorados (economia de mensagens): números que falam com o
+// João nesse WhatsApp mas não são clientes (amigos, família, etc.).
+// Em IGNORED_NUMBERS, no Render, separados por vírgula, ex.:
+// 5584999999999,5584888888888 — a Luna não responde nada a esses
+// números, por isso não gastam nenhuma das 1.000 mensagens grátis.
+const IGNORED_NUMBERS = new Set(
+  (process.env.IGNORED_NUMBERS || '')
+    .split(',')
+    .map((n) => n.replace(/\D/g, ''))
+    .filter(Boolean),
+);
+function isIgnoredNumber(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits || IGNORED_NUMBERS.size === 0) return false;
+  if (IGNORED_NUMBERS.has(digits)) return true;
+  // Comparar também sem o código do país (55) no início, porque o
+  // João pode mandar a lista com ou sem DDD/código do país.
+  const withoutCountry = digits.startsWith('55') ? digits.slice(2) : digits;
+  return [...IGNORED_NUMBERS].some((n) => n === withoutCountry || n.slice(-11) === digits.slice(-11) || digits.slice(-11) === n.slice(-11));
+}
 const PAYMENT_IMAGE_URL =
   process.env.PAYMENT_IMAGE_URL || 'https://montra-digital-bot.onrender.com/assets/pagamento.png';
 // Vídeo do tutorial de pagamento (ficheiro a enviar pelo João).
@@ -253,7 +273,10 @@ const ROUTER_RESTART_TEXT =
 
 function faqAnswer(lower, profileName) {
   if (lower.includes('preco') || lower.includes('preço') || lower.includes('qual o preco') || lower.includes('qual o preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('quanto é') || lower.includes('quanto e'))
-    return 'Os nossos planos são: Mensal R$ 30,00 | Trimestral R$ 80,00 (economize R$ 40) | Semestral R$ 150,00 (economize R$ 60) | Anual R$ 270,00 (economize R$ 150). Todos com filmes, séries e TV ao vivo. Se quiser, posso mostrar os nossos planos com mais detalhe.';
+    // Responder logo com a lista completa de planos (1 mensagem) em
+    // vez de um resumo que obriga o cliente a pedir os planos depois
+    // (2 mensagens). Quem chama isto usa os botões de plano.
+    return PLANS_TEXT;
   if (lower.includes('como funciona') || lower.includes('o que e') || lower.includes('o que é') || lower.includes('o que inclui') || lower.includes('o que tem'))
     return 'A Montra Digital é streaming com filmes, séries e TV ao vivo, em todos os dispositivos, com acesso imediato após a confirmação do pagamento. Se quiser, posso mostrar os nossos planos.';
   if (lower.includes('dispositivo') || lower.includes('aparelho') || lower.includes('tv') || lower.includes('celular') || lower.includes('telemovel') || lower.includes('computador') || lower.includes('tablet'))
@@ -337,11 +360,13 @@ async function confirmPlan(session, to, planId) {
   const plan = PLANS[planId];
   if (!plan) return startSale(session, to);
   session.planId = planId;
-  session.step = 'confirm_plan';
+  // Sem o passo "Responde SIM": tocar/escolher o plano já é a
+  // confirmação — pedir o nome na mesma mensagem poupa 1 resposta
+  // da Luna e 1 volta do cliente por venda.
+  session.step = 'ask_name';
   await sendWhatsApp(
     to,
-    `Ótima escolha!\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes e séries, TV ao vivo, todos os dispositivos e acesso imediato.\nPosso avançar com a cobrança? Responde SIM para continuar.`,
-    [{ id: 'confirmar_sim', title: 'SIM, avancar' }],
+    `Ótima escolha! 🎉\nPlano: ${plan.nome} — ${plan.duracao}\nValor: ${fmt(plan.preco)}\nInclui: filmes, séries e TV ao vivo, todos os dispositivos e acesso imediato.\n\nPara gerar a sua cobrança, qual é o seu nome completo?`,
   );
 }
 
@@ -384,11 +409,11 @@ async function finishOrder(session, to, kind) {
     );
   }
   // Venda nova: o cliente quase nunca pede o tutorial, mas é ele quem
-  // mais precisa — manda o passo a passo (e o vídeo) logo depois do
-  // pedido, antes de ele travar no pagamento.
+  // mais precisa — manda o passo a passo logo depois do pedido, antes
+  // de ele travar no pagamento. O texto vai como legenda do vídeo
+  // (970 caracteres, dentro do limite de 1024): 1 mensagem em vez de 2.
   if (kind === 'venda') {
-    await sendWhatsApp(to, PAYMENT_TUTORIAL_TEXT);
-    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
+    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL, PAYMENT_TUTORIAL_TEXT);
   }
 }
 
@@ -424,8 +449,7 @@ async function handleText(session, to, rawText) {
     lower.includes('não sei usar o link')
   ) {
     session.step = 'menu';
-    await sendWhatsApp(to, PAYMENT_TUTORIAL_TEXT);
-    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
+    await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL, PAYMENT_TUTORIAL_TEXT);
     return;
   }
   // Primeiro atendimento: responder duvidas diretas antes de qualquer fluxo,
@@ -436,15 +460,22 @@ async function handleText(session, to, rawText) {
       // Resposta de suporte (reiniciar o roteador): o SIM/NÃO seguinte
       // é tratado pelo passo de suporte, não volta ao menu.
       session.step = faq.startsWith('99% das falhas') ? 'support_ask_fixed' : 'menu';
-      // Renovação/vencimento: a imagem de pagamento vai junto com o texto.
+      // Economia de mensagens: imagem e vídeo vão com o texto como
+      // legenda (1 mensagem em vez de 2). A imagem de pagamento tem
+      // 485 caracteres de legenda e o tutorial 970 — ambos dentro do
+      // limite de 1024 da legenda do WhatsApp. A contrapartida é que
+      // estas duas mensagens não levam botões; o cliente continua a
+      // poder escrever (ex.: "planos", "suporte").
       if (lower.includes('renovar') || lower.includes('renovacao') || lower.includes('renovação') || lower.includes('vence') || lower.includes('vencimento') || lower.includes('link de pagamento')) {
-        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
+        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL, faq);
+        return;
       }
-      await sendWhatsApp(to, faq, MENU_BUTTONS);
-      // Tutorial de pagamento: o vídeo vai logo depois do texto.
-      if (faq.startsWith('📱 *COMO PAGAR')) {
-        await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL);
+      if (faq === PAYMENT_TUTORIAL_TEXT) {
+        await sendWhatsAppVideo(to, PAYMENT_TUTORIAL_VIDEO_URL, PAYMENT_TUTORIAL_TEXT);
+        return;
       }
+      // Preço: mostrar logo os planos com os botões de plano.
+      await sendWhatsApp(to, faq, faq === PLANS_TEXT ? PLAN_BUTTONS : MENU_BUTTONS);
       return;
     }
   }
@@ -484,6 +515,15 @@ async function handleText(session, to, rawText) {
         );
         return;
       }
+      // Travando / falha / não carrega: em 99% dos casos é o roteador —
+      // mandar logo a solução em vez de gastar 1 pergunta de diagnóstico
+      // e 1 volta do cliente antes de ajudar. Só problemas vagos passam
+      // pelas perguntas de diagnóstico.
+      if (lower.includes('travando') || lower.includes('travou') || lower.includes('falha') || lower.includes('nao carrega') || lower.includes('não carrega') || lower.includes('nao abre') || lower.includes('não abre') || lower.includes('roteador') || lower.includes('reiniciar')) {
+        session.step = 'support_ask_fixed';
+        await sendWhatsApp(to, `${ROUTER_RESTART_TEXT}\n\nResolveu? Me diz SIM ou NÃO.`);
+        return;
+      }
       session.step = 'support_ask_device';
       await sendWhatsApp(
         to,
@@ -516,14 +556,20 @@ async function handleText(session, to, rawText) {
     }
     case 'menu':
     default: {
+      // Escrever só o nome do plano ("mensal") já era a venda — antes
+      // caía aqui e mandava as boas-vindas outra vez, sem avançar.
+      const typedPlan = Object.keys(PLANS).find((k) => lower.includes(k));
+      if (typedPlan) {
+        session.kind = 'venda';
+        return confirmPlan(session, to, typedPlan);
+      }
       if (lower === '1' || lower.includes('plano') || lower.includes('assinar') || lower.includes('preco')) {
         session.kind = 'venda';
         return startSale(session, to);
       }
       if (lower === '2' || lower.includes('renovar') || lower.includes('ja sou cliente') || lower.includes('pagamento') || lower.includes('pagar')) {
         session.step = 'menu';
-        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
-        await sendWhatsApp(to, paymentInfoText(session.profileName), MENU_BUTTONS);
+        await sendWhatsAppImage(to, PAYMENT_IMAGE_URL, paymentInfoText(session.profileName));
         return;
       }
       if (lower === '3' || lower.includes('suporte') || lower.includes('problema') || lower.includes('nao abre') || lower.includes('trav')) {
@@ -547,10 +593,7 @@ async function handleButton(session, to, buttonId) {
     return startSale(session, to);
   }
   if (buttonId === 'menu_pagamento') {
-    return (async () => {
-      await sendWhatsAppImage(to, PAYMENT_IMAGE_URL);
-      await sendWhatsApp(to, paymentInfoText(session.profileName), MENU_BUTTONS);
-    })();
+    return sendWhatsAppImage(to, PAYMENT_IMAGE_URL, paymentInfoText(session.profileName));
   }
   if (buttonId === 'menu_suporte') {
     session.step = 'support_ask_issue';
@@ -586,6 +629,12 @@ app.post('/webhook/whatsapp', async (req, res) => {
     const message = value?.messages?.[0];
     if (!message) return;
     const from = message.from;
+    // Lista de ignorados: não responder = custo zero. Fica só para o
+    // João responder quando quiser, nesse mesmo WhatsApp.
+    if (isIgnoredNumber(from)) {
+      console.log('[Ignorado] Mensagem de número não cliente ignorada (sem resposta):', from);
+      return;
+    }
     const session = sessions.get(from) || { step: 'menu' };
     // Nome do perfil do WhatsApp, quando a Meta o envia (contacts[0]).
     const profileName = value?.contacts?.[0]?.profile?.name || session.profileName || '';
